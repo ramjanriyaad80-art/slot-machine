@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ramjan Link Pro Slot</title>
+<style>
+body {
+    font-family: 'Arial', sans-serif;
+    background: radial-gradient(circle, #1a1a1a, #000);
+    color: #fff;
+    text-align: center;
+    overflow-x: hidden;
+}
+h1 { color: #ffd700; text-shadow: 2px 2px 5px #000; }
+
+#slotContainer {
+    background: #222;
+    padding: 20px;
+    display: inline-block;
+    border-radius: 20px;
+    box-shadow: 0 0 20px #ffcc00;
+    position: relative;
+}
+
+#slotMachine {
+    display: grid;
+    grid-template-columns: repeat(5, 80px);
+    grid-template-rows: repeat(4, 80px);
+    gap: 10px;
+    position: relative;
+}
+
+.cell {
+    background-color: #111;
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 2em;
+    position: relative;
+    overflow: hidden;
+}
+
+.symbol {
+    position: absolute;
+    width: 80px;
+    height: 80px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 2em;
+    top: -80px;
+    transition: top 0.5s ease-in-out;
+}
+
+.win { animation: glowWin 1s infinite alternate; }
+@keyframes glowWin { 0% { text-shadow:0 0 5px gold; } 100% { text-shadow:0 0 20px yellow; } }
+
+button {
+    padding: 10px 20px;
+    font-size: 1em;
+    margin: 10px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    background: linear-gradient(45deg, #ffcc00, #ff6600);
+    color: #111;
+    font-weight: bold;
+    box-shadow: 0 0 10px #ffcc00;
+    transition: all 0.3s;
+}
+button:hover { transform: scale(1.1); }
+
+#balance, #bet { font-size: 1.2em; margin: 10px; }
+
+.featureAnimation {
+    position: absolute;
+    top:0; left:0;
+    width:100%; height:100%;
+    background: rgba(255,255,0,0.4);
+    display:flex; justify-content:center; align-items:center;
+    font-size:3em; color:#ff0000;
+    animation:pulse 1s infinite alternate;
+    pointer-events:none;
+}
+@keyframes pulse {0%{transform:scale(1);}100%{transform:scale(1.5);}}
+
+.confetti {
+    position: absolute;
+    width: 10px; height: 10px;
+    background-color: gold;
+    opacity: 0.9;
+    animation: fall 2s linear forwards;
+}
+@keyframes fall { 0%{transform:translateY(0) rotate(0deg);} 100%{transform:translateY(400px) rotate(360deg); opacity:0;} }
+
+.line {
+    position:absolute;
+    height:5px;
+    background-color: rgba(255,0,0,0.6);
+    border-radius:5px;
+    animation: glowLine 1s infinite alternate;
+    z-index:10;
+}
+@keyframes glowLine {0%{box-shadow:0 0 5px 2px red;}100%{box-shadow:0 0 15px 5px yellow;}}
+
+/* Rules Overlay */
+#rulesOverlay {
+    position: fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background: rgba(0,0,0,0.9);
+    color: #fff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    z-index: 50;
+    font-size: 1.2em;
+    text-align: left;
+    padding: 20px;
+}
+#rulesOverlay button {
+    margin-top: 20px;
+    font-size: 1em;
+    padding: 10px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    background: linear-gradient(45deg,#ffcc00,#ff6600);
+    color:#111;
+    font-weight:bold;
+}
+</style>
+</head>
+<body>
+<h1>Ramjan Link Pro Slot</h1>
+
+<!-- Background Music -->
+<audio id="bgMusic" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" loop autoplay></audio>
+
+<!-- Rules Overlay -->
+<div id="rulesOverlay">
+    <div>
+        <h2>Game Rules & Instructions</h2>
+        <p>• Match 3 or more symbols horizontally or diagonally to win.</p>
+        <p>• Free Spins: Get 3 🔥 symbols in a row (left-to-right) → 6 free spins, bet-free.</p>
+        <p>• Hold & Spin: Get 6 💰 symbols anywhere → 3 Hold & Spin rounds.</p>
+        <p>• During Hold & Spin: Orbs fall from the top; collected orbs stay locked. Total payout awarded after 3 rounds.</p>
+        <p>• Bets can be increased/decreased by R50 increments.</p>
+        <p>• Big wins trigger confetti and glowing lines!</p>
+        <button onclick="document.getElementById('rulesOverlay').style.display='none'">OK</button>
+    </div>
+</div>
+
+<div id="slotContainer">
+    <div id="balance">Balance: R1000</div>
+    <div id="bet">Current Bet: R50</div>
+    <button onclick="changeBet(50)">Increase Bet +R50</button>
+    <button onclick="changeBet(-50)">Decrease Bet -R50</button>
+    <button onclick="spin()">Spin</button>
+    <div id="slotMachine"></div>
+    <div id="message"></div>
+</div>
+
+<script>
+const rows=4, cols=5;
+let balance=1000, bet=50, freeSpinsLeft=0, holdSpinsLeft=0;
+const symbols=[
+    {symbol:"🍒", payout:10},{symbol:"🍋", payout:15},{symbol:"🔔", payout:20},
+    {symbol:"💎", payout:25},{symbol:"⭐", payout:50},
+    {symbol:"🔥", payout:0, special:'freespin'},
+    {symbol:"💰", payout:0, special:'holdspin'}
+];
+const slotMachine=document.getElementById("slotMachine");
+let cells=[];
+for(let r=0;r<rows;r++){for(let c=0;c<cols;c++){const cell=document.createElement("div");cell.classList.add("cell");slotMachine.appendChild(cell);cells.push(cell);}}
+
+function changeBet(amount){bet+=amount;if(bet<50)bet=50;document.getElementById("bet").textContent=`Current Bet: R${bet}`;}
+
+function spinFeatureAnimation(text,duration=1500){
+    const anim=document.createElement("div");
+    anim.classList.add("featureAnimation");
+    anim.textContent=text;
+    document.getElementById("slotContainer").appendChild(anim);
+    setTimeout(()=>anim.remove(),duration);
+}
+
+function confettiWin(){
+    for(let i=0;i<50;i++){
+        const conf=document.createElement("div");
+        conf.classList.add("confetti");
+        conf.style.left=Math.random()*slotMachine.offsetWidth+'px';
+        conf.style.backgroundColor=['gold','yellow','white'][Math.floor(Math.random()*3)];
+        slotMachine.appendChild(conf);
+        setTimeout(()=>conf.remove(),2000);
+    }
+}
+
+function spin(){
+    let isFreeSpin=freeSpinsLeft>0, isHoldSpin=holdSpinsLeft>0;
+    if(!isFreeSpin && !isHoldSpin){if(balance<bet){alert("Insufficient balance!");return;} balance-=bet;}
+    document.getElementById("balance").textContent=`Balance: R${balance}`;
+    document.getElementById("message").innerHTML="Spinning... 🎰";
+
+    // Create random grid
+    let grid=[];
+    for(let r=0;r<rows;r++){let row=[];for(let c=0;c<cols;c++){const s=symbols[Math.floor(Math.random()*symbols.length)];row.push(s);}grid.push(row);}
+
+    // Display symbols with animation
+    for(let c=0;c<cols;c++){for(let r=0;r<rows;r++){
+        const cellIndex=r*cols+c;
+        const symbolDiv=document.createElement("div");
+        symbolDiv.classList.add("symbol");
+        symbolDiv.textContent=grid[r][c].symbol;
+        cells[cellIndex].appendChild(symbolDiv);
+        setTimeout(()=>symbolDiv.style.top="0px",r*100+c*50);
+        setTimeout(()=>cells[cellIndex].innerHTML=grid[r][c].symbol,1000);
+    }}
+
+    setTimeout(()=>{
+        let totalWin=0;
+        const winningCells=[];
+        const winningLines=[];
+
+        // Horizontal wins
+        for(let r=0;r<rows;r++){
+            for(let c=0;c<=cols-3;c++){
+                let s=grid[r][c].symbol;
+                let match=true;
+                for(let k=1;k<3;k++){if(grid[r][c+k].symbol!==s || grid[r][c+k].special){match=false;break;}}
+                if(match){
+                    let count=3;
+                    while(c+count<cols && grid[r][c+count].symbol===s && !grid[r][c+count].special)count++;
+                    totalWin+=symbols.find(sym=>sym.symbol===s).payout*count;
+                    for(let k=0;k<count;k++)winningCells.push([r,c+k]);
+                    winningLines.push({row:r,start:c,end:c+count-1});
+                    c+=count-1;
+                }
+            }
+        }
+
+        // Diagonal wins
+        for(let r=0;r<=rows-3;r++){
+            for(let c=0;c<=cols-3;c++){
+                let s=grid[r][c].symbol;
+                let match=true;
+                for(let k=1;k<3;k++){if(grid[r+k][c+k].symbol!==s || grid[r+k][c+k].special){match=false;break;}}
+                if(match){
+                    let count=3;
+                    while(r+count<rows && c+count<cols && grid[r+count][c+count].symbol===s && !grid[r+count][c+count].special)count++;
+                    totalWin+=symbols.find(sym=>sym.symbol===s).payout*count;
+                    for(let k=0;k<count;k++)winningCells.push([r+k,c+k]);
+                    winningLines.push({row:r+k,start:c+k,end:c+k});
+                }
+            }
+        }
+
+        // Highlight wins
+        winningCells.forEach(pos=>{
+            const index=pos[0]*cols+pos[1];
+            cells[index].classList.add("win");
+            setTimeout(()=>cells[index].classList.remove("win"),1500);
+        });
+        winningLines.forEach(line=>{
+            const div=document.createElement("div");
+            div.classList.add("line");
+            div.style.top=`${line.row*90+40}px`;
+            div.style.left=`${line.start*90+40}px`;
+            div.style.width=`${(line.end-line.start)*90}px`;
+            slotMachine.appendChild(div);
+            setTimeout(()=>div.remove(),1500);
+        });
+
+        // Free Spins trigger
+        let freeSpinTriggered=false;
+        for(let r=0;r<rows;r++){
+            for(let c=0;c<=cols-3;c++){
+                if(grid[r][c].special==='freespin' && grid[r][c+1].special==='freespin' && grid[r][c+2].special==='freespin'){
+                    freeSpinsLeft=6;
+                    freeSpinTriggered=true;
+                    spinFeatureAnimation("🔥 Free Spins Triggered! 🔥",2000);
+                    break;
+                }
+            }
+            if(freeSpinTriggered) break;
+        }
+
+        // Hold & Spin trigger
+        let holdCount=0;
+        for(let r=0;r<rows;r++){for(let c=0;c<cols;c++){if(grid[r][c].special==='holdspin')holdCount++;}}
+        if(holdCount>=6 && !isHoldSpin){
+            holdSpinsLeft=3;
+            spinFeatureAnimation("💰 Hold & Spin Triggered! 💰",2000);
+            for(let i=0;i<rows;i++){for(let j=0;j<cols;j++){
+                const index=i*cols+j;
+                const orb=Math.floor(Math.random()*500)+50;
+                cells[index].innerHTML=`💎<br>R${orb}`;
+                cells[index].classList.add("win");
+                setTimeout(()=>cells[index].classList.remove("win"),1500);
+                totalWin+=orb;
+            }}
+        }
+
+        if(totalWin>500) confettiWin();
+        if(isFreeSpin) freeSpinsLeft--;
+        if(isHoldSpin) holdSpinsLeft--;
+        if(!isFreeSpin && !isHoldSpin) balance+=totalWin;
+        document.getElementById("balance").textContent=`Balance: R${balance}`;
+        document.getElementById("message").innerHTML=`You won: R${totalWin}`;
+    },1200);
+}
+</script>
+</body>
+</html>
